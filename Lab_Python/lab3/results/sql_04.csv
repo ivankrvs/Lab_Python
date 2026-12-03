@@ -1,0 +1,3 @@
+﻿credit_risk,clients,avg_amount,min_amount,max_amount,avg_duration,avg_age
+bad,300,3938.1,433,18424,24.9,34.0
+good,700,2985.5,250,15857,19.2,36.2

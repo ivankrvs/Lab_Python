@@ -1,0 +1,14 @@
+# Минимум для демонстрации ядра (demo_offline.py и tests/): только numpy
+numpy
+# Для запуска моделей и веб-интерфейса:
+torch
+transformers>=4.40
+accelerate
+librosa
+soundfile
+sentencepiece
+gradio>=4
+num2words
+speechbrain
+# Только для корпуса FLEURS (скрипт загрузки поддерживается в datasets<4):
+datasets<4

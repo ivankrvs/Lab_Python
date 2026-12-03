@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Студенты и оценки</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7385; --line:#e2e5ec; --accent:#2f5fd0; --danger:#c8372d; --ok:#1f8a4c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171d; --card:#1d222b; --text:#e8ebf2; --muted:#9aa3b5; --line:#303746; --accent:#6d93f2; --danger:#ef6b60; --ok:#4cc486; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; }
+  h1 { font-size: 22px; margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .live { display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--ok); }
+  .dot.off { background: var(--danger); }
+  .banner { margin:12px 0 0; padding:10px 12px; border-radius:8px; background:rgba(200,55,45,.12); color:var(--danger); border:1px solid var(--danger); }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:18px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat b { display:block; font-size:20px; margin-top:2px; }
+  .stat small { color:var(--muted); }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .toolbar .spacer { flex:1; }
+  input, select, button, textarea { font:inherit; color:inherit; }
+  input, select, textarea { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+  button, a.btn { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; text-decoration:none; color:inherit; display:inline-block; }
+  button:hover, a.btn:hover { border-color: var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color: var(--danger); }
+  .tablewrap { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:9px 12px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:nth-child(2), td:nth-child(2) { text-align:left; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  tr:last-child td { border-bottom:0; }
+  td.none { color:var(--muted); }
+  td.actions { text-align:right; }
+  td.actions button { padding:4px 9px; font-size:13px; margin-left:4px; }
+  .empty { padding:28px; text-align:center; color:var(--muted); }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); padding:20px; width:min(440px, 92vw); }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--muted); }
+  dialog input, dialog textarea { width:100%; }
+  .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  .error { color:var(--danger); margin-top:10px; min-height:1.2em; font-size:14px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:9px 16px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:.95; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Студенты и оценки</h1>
+    <span class="muted live"><span class="dot" id="dot"></span><span id="status">подключение…</span></span>
+  </header>
+  <div class="muted" id="file"></div>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Поиск по ФИО или id">
+    <select id="sort" title="Сортировка">
+      <option value="id">Сортировка: по id</option>
+      <option value="avg">Сортировка: по среднему</option>
+      <option value="name">Сортировка: по имени</option>
+    </select>
+    <span class="spacer"></span>
+    <a class="btn" href="/api/export/students.csv">Скачать CSV</a>
+    <a class="btn" id="topLink" href="/api/export/top.csv?n=3">ТОП-3 CSV</a>
+    <button class="primary" id="addBtn">+ Добавить</button>
+  </div>
+
+  <div class="tablewrap"><table id="table"></table></div>
+  <p class="muted">Изменения из консольного приложения появляются здесь автоматически (страница опрашивает сервер каждые 2 секунды).</p>
+</main>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle" style="margin:0 0 4px;font-size:18px"></h2>
+  <label for="fId">ID (пусто - присвоить автоматически)</label>
+  <input id="fId" inputmode="numeric" autocomplete="off">
+  <label for="fName">ФИО</label>
+  <input id="fName" autocomplete="off">
+  <label for="fGrades">Оценки 0..100 через пробел или запятую; пустая отметка - «-»</label>
+  <textarea id="fGrades" rows="2" placeholder="например: 90 - 75"></textarea>
+  <div class="error" id="dlgError"></div>
+  <div class="row">
+    <button id="cancelBtn" type="button">Отмена</button>
+    <button id="saveBtn" class="primary" type="button">Сохранить</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let editingId = null;
+let lastRendered = "";
+let toastTimer = null;
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+function toast(message) {
+  const t = $("toast");
+  t.textContent = message;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+async function api(method, url, body) {
+  const options = { method, headers: {} };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Ошибка " + response.status);
+  return data;
+}
+
+function statCard(title, value, sub) {
+  const card = el("div", null, "stat");
+  card.append(el("small", title), el("b", value));
+  if (sub) card.append(el("small", sub));
+  return card;
+}
+
+function person(p) {
+  return p ? p.name : "—";
+}
+
+function render(data) {
+  $("file").textContent = data.file ? "Файл: " + data.file : "";
+  const banner = $("banner");
+  banner.hidden = !data.error;
+  banner.textContent = data.error ? "Файл изменён вне приложения, но содержит ошибки: " + data.error : "";
+
+  const stats = $("stats");
+  stats.replaceChildren(
+    statCard("Студентов", String(data.stats.count)),
+    statCard("Общий средний балл", data.stats.overall_avg.toFixed(2)),
+    statCard("Лучший", person(data.stats.best), data.stats.best ? "средний " + data.stats.best.average.toFixed(2) : ""),
+    statCard("Худший", person(data.stats.worst), data.stats.worst ? "средний " + data.stats.worst.average.toFixed(2) : "")
+  );
+
+  const table = $("table");
+  table.replaceChildren();
+  if (data.students.length === 0) {
+    const tr = el("tr");
+    const td = el("td", "Студентов нет", "empty");
+    td.colSpan = 4;
+    tr.append(td);
+    table.append(tr);
+    return;
+  }
+  const head = el("tr");
+  head.append(el("th", "ID"), el("th", "ФИО"));
+  for (let i = 1; i <= data.max_grades; i++) head.append(el("th", "Оц" + i));
+  head.append(el("th", "Средн."), el("th", ""));
+  table.append(head);
+
+  for (const s of data.students) {
+    const tr = el("tr");
+    tr.append(el("td", String(s.id)), el("td", s.name));
+    for (let i = 0; i < data.max_grades; i++) {
+      const g = s.grades[i];
+      tr.append(g === null || g === undefined ? el("td", "—", "none") : el("td", String(g)));
+    }
+    tr.append(el("td", s.average.toFixed(2)));
+    const actions = el("td", null, "actions");
+    const edit = el("button", "Изменить");
+    edit.onclick = () => openDialog(s);
+    const del = el("button", "Удалить", "danger");
+    del.onclick = () => removeStudent(s);
+    actions.append(edit, del);
+    tr.append(actions);
+    table.append(tr);
+  }
+}
+
+async function refresh(force) {
+  const params = new URLSearchParams({ sort: $("sort").value, q: $("search").value });
+  try {
+    const data = await api("GET", "/api/students?" + params.toString());
+    $("dot").classList.remove("off");
+    $("status").textContent = "обновлено " + new Date().toLocaleTimeString();
+    const fingerprint = JSON.stringify(data);
+    if (force || fingerprint !== lastRendered) {
+      lastRendered = fingerprint;
+      render(data);
+    }
+  } catch (err) {
+    $("dot").classList.add("off");
+    $("status").textContent = "нет связи с сервером";
+  }
+}
+
+function openDialog(student) {
+  editingId = student ? student.id : null;
+  $("dlgTitle").textContent = student ? "Изменить студента #" + student.id : "Новый студент";
+  $("fId").value = student ? String(student.id) : "";
+  $("fId").disabled = !!student;
+  $("fName").value = student ? student.name : "";
+  $("fGrades").value = student ? student.grades.map((g) => (g === null ? "-" : g)).join(" ") : "";
+  $("dlgError").textContent = "";
+  $("dlg").showModal();
+  $("fName").focus();
+}
+
+async function saveDialog() {
+  const body = { name: $("fName").value, grades: $("fGrades").value };
+  try {
+    if (editingId === null) {
+      body.id = $("fId").value.trim() || null;
+      await api("POST", "/api/students", body);
+      toast("Студент добавлен");
+    } else {
+      await api("PUT", "/api/students/" + editingId, body);
+      toast("Изменения сохранены");
+    }
+    $("dlg").close();
+    refresh(true);
+  } catch (err) {
+    $("dlgError").textContent = err.message;
+  }
+}
+
+async function removeStudent(student) {
+  if (!confirm("Удалить студента «" + student.name + "» (id=" + student.id + ")?")) return;
+  try {
+    await api("DELETE", "/api/students/" + student.id);
+    toast("Студент удалён");
+  } catch (err) {
+    toast(err.message);
+  }
+  refresh(true);
+}
+
+$("addBtn").onclick = () => openDialog(null);
+$("cancelBtn").onclick = () => $("dlg").close();
+$("saveBtn").onclick = saveDialog;
+$("dlg").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); saveDialog(); } });
+$("sort").onchange = () => refresh(true);
+$("search").oninput = () => refresh(true);
+
+refresh(true);
+setInterval(() => refresh(false), 2000);
+</script>
+</body>
+</html>

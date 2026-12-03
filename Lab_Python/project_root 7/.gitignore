@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+top.csv
+students.json
+students.md

@@ -1,0 +1,55 @@
+﻿feature,code,label_encoding,description
+checking_status,A11,0,< 0 DM
+checking_status,A12,1,0–200 DM
+checking_status,A13,2,≥ 200 DM
+checking_status,A14,3,нет счёта
+credit_history,A30,0,нет кредитов / все погашены
+credit_history,A31,1,все погашены в этом банке
+credit_history,A32,2,погашаются вовремя
+credit_history,A33,3,были просрочки
+credit_history,A34,4,критический счёт
+purpose,A40,0,новый автомобиль
+purpose,A41,1,б/у автомобиль
+purpose,A42,2,мебель
+purpose,A43,3,радио/ТВ
+purpose,A44,4,бытовая техника
+purpose,A45,5,ремонт
+purpose,A46,6,образование
+purpose,A48,7,переподготовка
+purpose,A49,8,бизнес
+purpose,A410,9,прочее
+savings,A61,0,< 100 DM
+savings,A62,1,100–500 DM
+savings,A63,2,500–1000 DM
+savings,A64,3,≥ 1000 DM
+savings,A65,4,неизвестно / нет
+employment_since,A71,0,безработный
+employment_since,A72,1,< 1 года
+employment_since,A73,2,1–4 года
+employment_since,A74,3,4–7 лет
+employment_since,A75,4,≥ 7 лет
+personal_status,A91,0,"муж., разведён"
+personal_status,A92,1,"жен., разведена/замужем"
+personal_status,A93,2,"муж., холост"
+personal_status,A94,3,"муж., женат/вдовец"
+other_debtors,A101,0,нет
+other_debtors,A102,1,созаёмщик
+other_debtors,A103,2,поручитель
+property,A121,0,недвижимость
+property,A122,1,страховка / стройсберкасса
+property,A123,2,автомобиль / прочее
+property,A124,3,нет / неизвестно
+other_installment_plans,A141,0,банк
+other_installment_plans,A142,1,магазины
+other_installment_plans,A143,2,нет
+housing,A151,0,аренда
+housing,A152,1,собственное
+housing,A153,2,бесплатно
+job,A171,0,безработный / неквалиф. нерезидент
+job,A172,1,неквалифицированный
+job,A173,2,квалифицированный служащий
+job,A174,3,руководитель / высококвалиф.
+telephone,A191,0,нет
+telephone,A192,1,есть
+foreign_worker,A201,0,да
+foreign_worker,A202,1,нет
